@@ -39,7 +39,22 @@ def find_runs():
     return runs
 
 def evaluate_run(run_name, test_loader, classes, device, seed):
-    pass
+    # the folder for the run being evaluated
+    run_dir = os.path.join("results", run_name)
+
+    # read the settings this run was trained with
+    with open(os.path.join(run_dir, "config.json")) as f:
+        config = json.load(f)
+
+    # rebuild the same architecture, then load the saved best weights
+    model = make_custom_cnn(num_classes=len(classes), batchnorm=config["batchnorm"]).to(device)
+    state = torch.load(os.path.join(run_dir, "best_model.pt"), map_location=device)
+    model.load_state_dict(state)
+    model.eval()
+
+    print(f"Loaded {run_name} (batchnorm={config['batchnorm']}, "
+          f"best epoch {config.get('best_epoch')})")
+    return model
 
 def main():
     args = parse_args()
