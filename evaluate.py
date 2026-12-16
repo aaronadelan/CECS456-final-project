@@ -38,6 +38,25 @@ def find_runs():
             runs.append(name)
     return runs
 
+def predict(model, loader, device):
+    # returns predictions, true labels, and images in test-set order
+    model.eval()
+    all_preds, all_labels, all_images = [], [], []
+    # no gradients are needed
+    with torch.no_grad():
+        for images, labels in loader:
+            logits = model(images.to(device))
+            # pick the high scoring class for each image from the 7 logits
+            all_preds.append(logits.argmax(dim=1).cpu())
+            all_labels.append(labels)
+            all_images.append(images)
+    # puts per batch results into an array to cover all test images
+    return (
+        torch.cat(all_preds).numpy(),
+        torch.cat(all_labels).numpy(),
+        torch.cat(all_images),
+    )
+
 def evaluate_run(run_name, test_loader, classes, device, seed):
     # the folder for the run being evaluated
     run_dir = os.path.join("results", run_name)
@@ -54,7 +73,10 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
 
     print(f"Loaded {run_name} (batchnorm={config['batchnorm']}, "
           f"best epoch {config.get('best_epoch')})")
-    return model
+
+    preds, labels, images = predict(model, test_loader, device)
+    print(f"  predictions: {preds.shape}, labels: {labels.shape}, images: {tuple(images.shape)}")
+    return preds, labels, images
 
 def main():
     args = parse_args()
