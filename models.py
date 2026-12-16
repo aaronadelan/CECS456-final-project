@@ -1,7 +1,7 @@
 import torch.nn as nn
 
 # make two models--one with batch normalization and one without
-def make_nn(num_classes = 7, batchnorm = False):
+def make_custom_cnn(num_classes = 7, batchnorm = False):
     if batchnorm:
         return nn.Sequential(
             # input: 1 x 48 x 48
