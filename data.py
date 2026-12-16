@@ -1,34 +1,3 @@
-# import numpy as np
-# import matplotlib.pyplot as plt
-# import torch
-# import torch.nn as nn
-# from torch.utils.data import DataLoader, Subset
-# from torchvision import datasets, transforms
-
-# torch.manual_seed(0)
-# np.random.seed(0)
-
-# code from demo_cnn_pytorch.ipynb in class
-# if torch.cuda.is_available():
-#     device = "cuda"
-# elif torch.backends.mps.is_available():
-#     device = "mps"
-# else:
-#     device = "cpu"
-
-# print("PyTorch:", torch.__version__)
-# print("Using device:", device)
-
-# transform = transforms.ToTensor()
-
-
-
-# define class names and label indices
-
-
-# load data from disk (prereq: have data downloaded onto folder)
-# preprocess the data
-
 import os
 import kagglehub
 from torch.utils.data import DataLoader, Subset
