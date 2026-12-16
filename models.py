@@ -1,4 +1,3 @@
-import torch
 import torch.nn as nn
 
 # make two models--one with batch normalization and one without
@@ -49,6 +48,6 @@ def make_nn(num_classes = 7, batchnorm = False):
         )
 
 if __name__ == "__main__":
-    model = make_nn()
+    model = make_nn(batchnorm=True)
     print("Total parameters:", sum(p.numel() for p in model.parameters()))
     print(model)
