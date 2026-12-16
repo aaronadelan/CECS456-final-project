@@ -8,13 +8,13 @@ DATA_DIR = "data"
 SEED = 0
 
 def download_data(dest=DATA_DIR):
-    # skip the download if the dataset is already in the project
+    # skip download if the dataset exists already
     if os.path.isdir(os.path.join(dest, "train")):
         return dest
     kagglehub.dataset_download("msambare/fer2013", output_dir=dest)
     return dest
 
-# training transforms: preprocessing + light augmentation
+# training transforms - preprocessing + light augmentation
 train_tf = transforms.Compose([
     transforms.Grayscale(num_output_channels=1),
     transforms.RandomHorizontalFlip(),
@@ -24,24 +24,26 @@ train_tf = transforms.Compose([
     transforms.Normalize((0.5,), (0.5,)),
 ])
 
-# validation/test transforms: preprocessing only, never augmented
+# validation/test transforms - preprocessing only, never augmented
 eval_tf = transforms.Compose([
     transforms.Grayscale(num_output_channels=1),
     transforms.ToTensor(),
     transforms.Normalize((0.5,), (0.5,)),
 ])
 
+# returns loaders for training set, evaluation set, and test set
 def get_loaders(batch_size=64, augment=True):
     download_data()
 
+    # toggle augmentation for the training set
     train_tf_used = train_tf if augment else eval_tf
 
-    # two views of the train folder: one for training, one plain for validation
+    # create two views of the train folder: one for training, one plain for validation
     train_full = datasets.ImageFolder(f"{DATA_DIR}/train", transform=train_tf_used)
     val_full = datasets.ImageFolder(f"{DATA_DIR}/train", transform=eval_tf)
     test_set = datasets.ImageFolder(f"{DATA_DIR}/test", transform=eval_tf)
 
-    # stratified 80/20 split with a fixed seed so it's reproducible
+    # stratified 80/20 split with a fixed seed
     idx = list(range(len(train_full)))
     train_idx, val_idx = train_test_split(
         idx, test_size=0.2, stratify=train_full.targets, random_state=SEED
