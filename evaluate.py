@@ -1,8 +1,7 @@
 import argparse
-
 import json
 import os
-
+import matplotlib.pyplot as plt
 import torch
 from sklearn.metrics import (
     accuracy_score,
@@ -57,6 +56,46 @@ def predict(model, loader, device):
         torch.cat(all_images),
     )
 
+# draw confusion matrix as a heatmap and save as PNG
+def plot_confusion_matrix(cm, classes, title, out_path):
+    # color = fraction of each true class (row); text = count and percent
+    cm_norm = cm / cm.sum(axis=1, keepdims=True)
+    
+    fig, ax = plt.subplots(figsize=(8, 7))
+    im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
+
+    # label both axes with emotion names
+    ax.set_xticks(range(len(classes)))
+    ax.set_yticks(range(len(classes)))
+    ax.set_xticklabels(classes, rotation=45, ha="right")
+    ax.set_yticklabels(classes)
+    ax.set_xlabel("Predicted")
+    ax.set_ylabel("True")
+    ax.set_title(title)
+
+    # write raw count and percentage in each cell
+    for i in range(len(classes)):
+        for j in range(len(classes)):
+            color = "white" if cm_norm[i, j] > 0.5 else "black"
+            ax.text(j, i, f"{cm[i, j]}\n{cm_norm[i, j]:.0%}",
+                    ha="center", va="center", color=color, fontsize=8)
+    fig.colorbar(im, ax=ax, fraction=0.046, label="Fraction of true class")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+# find biggest mistakes in confusion matrix
+# returns a list of (true class, predicted class, count, share of the true class)
+def top_confusions(cm, classes, k=5):
+    # largest off-diagonal cells: (true, predicted, count, share of the true class)
+    pairs = []
+    for i in range(len(classes)):        # i = true class (row)
+        for j in range(len(classes)):    # j = predicted class (column)
+            if i != j:                   # skip the diagonal (correct predictions)
+                pairs.append((classes[i], classes[j], int(cm[i, j]), cm[i, j] / cm[i].sum()))
+    pairs.sort(key=lambda p: p[2], reverse=True)
+    return pairs[:k]
+
 def evaluate_run(run_name, test_loader, classes, device, seed):
     # the folder for the run being evaluated
     run_dir = os.path.join("results", run_name)
@@ -84,6 +123,19 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
     print(f"\n=== {run_name} ===")
     print(f"Test accuracy: {acc:.4f}   Macro-F1: {macro_f1:.4f}")
     print(report)
+
+    # rows = true class, columns = predicted class
+    cm = confusion_matrix(labels, preds, labels=range(len(classes)))
+
+    # find and print common mistakes
+    confusions = top_confusions(cm, classes)
+    print("Most confused pairs (true -> predicted):")
+    for t, p, n, frac in confusions:
+        print(f"  {t} -> {p}: {n} images ({frac:.1%} of {t})")
+
+    # save heatmap into the current run's folder
+    plot_confusion_matrix(cm, classes, f"Confusion matrix (test): {run_name}",
+                          os.path.join(run_dir, "confusion_matrix.png"))
     return preds, labels, images
 
 def main():
