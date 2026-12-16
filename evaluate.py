@@ -75,7 +75,15 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
           f"best epoch {config.get('best_epoch')})")
 
     preds, labels, images = predict(model, test_loader, device)
-    print(f"  predictions: {preds.shape}, labels: {labels.shape}, images: {tuple(images.shape)}")
+    
+    # compute test metrics
+    acc = accuracy_score(labels, preds)
+    macro_f1 = f1_score(labels, preds, average="macro")
+    report = classification_report(labels, preds, target_names=classes, digits=3)
+
+    print(f"\n=== {run_name} ===")
+    print(f"Test accuracy: {acc:.4f}   Macro-F1: {macro_f1:.4f}")
+    print(report)
     return preds, labels, images
 
 def main():
