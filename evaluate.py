@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import numpy as np
 import matplotlib.pyplot as plt
 import torch
 from sklearn.metrics import (
@@ -17,7 +18,7 @@ from train import get_device, set_seed
 # define command line options
 def parse_args():
     parser = argparse.ArgumentParser(description="Evaluate trained runs on the FER-2013 test set")
-    # --runs flag: define which runs of the model to evaulate, or auto-find runs
+    # --runs flag: define which runs of the model to evaluate, or auto-find runs
     parser.add_argument(
         "--runs", nargs="*", default=None,
         help="run folder names under results/ (default: every run that has best_model.pt)",
@@ -50,11 +51,8 @@ def predict(model, loader, device):
             all_labels.append(labels)
             all_images.append(images)
     # puts per batch results into an array to cover all test images
-    return (
-        torch.cat(all_preds).numpy(),
-        torch.cat(all_labels).numpy(),
-        torch.cat(all_images),
-    )
+    return (torch.cat(all_preds).numpy(), torch.cat(all_labels).numpy(),
+            torch.cat(all_images),)
 
 # draw confusion matrix as a heatmap and save as PNG
 def plot_confusion_matrix(cm, classes, title, out_path):
@@ -96,6 +94,42 @@ def top_confusions(cm, classes, k=5):
     pairs.sort(key=lambda p: p[2], reverse=True)
     return pairs[:k]
 
+# grid of sample predictions
+# top row correct, bottom row incorrect, one per emotion
+def plot_examples(images, labels, preds, classes, out_path, seed):
+    # fixed seed
+    rng = np.random.default_rng(seed)
+    n = len(classes)
+    fig, axes = plt.subplots(2, n, figsize=(2 * n, 4.6))
+
+    for c in range(n):
+        # indices of test images of class c that were right or wrong
+        correct = np.where((labels == c) & (preds == c))[0]
+        wrong = np.where((labels == c) & (preds != c))[0]
+
+        for row, pool, color in ((0, correct, "green"), (1, wrong, "red")):
+            ax = axes[row, c]
+            ax.axis("off")
+            if len(pool) == 0:
+                ax.set_title("none", fontsize=8)
+                continue
+            # pick one random example from the pool
+            i = rng.choice(pool)
+            # undo Normalize((0.5,), (0.5,)) so the image shows with normal brightness
+            img = images[i].squeeze().numpy() * 0.5 + 0.5
+            ax.imshow(img, cmap="gray", vmin=0, vmax=1)
+            ax.set_title(f"true: {classes[labels[i]]}\npred: {classes[preds[i]]}",
+                    fontsize=8, color=color)
+
+    # row labels on the left
+    axes[0, 0].text(-0.2, 0.5, "Correct", transform=axes[0, 0].transAxes,
+            rotation=90, va="center", ha="right", fontsize=11)
+    axes[1, 0].text(-0.2, 0.5, "Incorrect", transform=axes[1, 0].transAxes,
+            rotation=90, va="center", ha="right", fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
 def evaluate_run(run_name, test_loader, classes, device, seed):
     # the folder for the run being evaluated
     run_dir = os.path.join("results", run_name)
@@ -111,7 +145,7 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
     model.eval()
 
     print(f"Loaded {run_name} (batchnorm={config['batchnorm']}, "
-          f"best epoch {config.get('best_epoch')})")
+        f"best epoch {config.get('best_epoch')})")
 
     preds, labels, images = predict(model, test_loader, device)
     
@@ -135,7 +169,10 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
 
     # save heatmap into the current run's folder
     plot_confusion_matrix(cm, classes, f"Confusion matrix (test): {run_name}",
-                          os.path.join(run_dir, "confusion_matrix.png"))
+        os.path.join(run_dir, "confusion_matrix.png"))
+    # save the correct/incorrect example grid into current run's folder
+    plot_examples(images, labels, preds, classes,
+        os.path.join(run_dir, "examples.png"), seed)
     return preds, labels, images
 
 def main():
