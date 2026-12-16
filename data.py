@@ -57,7 +57,8 @@ def get_loaders(batch_size=64, augment=True):
 
 if __name__ == "__main__":
     train_loader, val_loader, test_loader, classes = get_loaders()
-    print(classes)
-    print(f"{len(train_loader.dataset)}, {len(val_loader.dataset)}, {len(test_loader.dataset)}")
+    print(f"Class labels: {classes}")
+    print(f"Count of images in training set: {len(train_loader.dataset)} | Count of images in " \
+        f"validation set: {len(val_loader.dataset)} | Images in test set: {len(test_loader.dataset)}")
     x, y = next(iter(train_loader))
     print(f"x.shape: {x.shape}, y.shape: {y.shape}")
