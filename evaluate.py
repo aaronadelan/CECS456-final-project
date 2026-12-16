@@ -3,6 +3,8 @@ import json
 import os
 import numpy as np
 import matplotlib.pyplot as plt
+import csv
+
 import torch
 from sklearn.metrics import (
     accuracy_score,
@@ -56,7 +58,7 @@ def predict(model, loader, device):
 
 # draw confusion matrix as a heatmap and save as PNG
 def plot_confusion_matrix(cm, classes, title, out_path):
-    # color = fraction of each true class (row); text = count and percent
+    # color = fraction of each true class (row), text = count and percent
     cm_norm = cm / cm.sum(axis=1, keepdims=True)
     
     fig, ax = plt.subplots(figsize=(8, 7))
@@ -153,6 +155,8 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
     acc = accuracy_score(labels, preds)
     macro_f1 = f1_score(labels, preds, average="macro")
     report = classification_report(labels, preds, target_names=classes, digits=3)
+    # per-class F1 scores in class order
+    per_class_f1 = f1_score(labels, preds, average=None, labels=range(len(classes)))
 
     print(f"\n=== {run_name} ===")
     print(f"Test accuracy: {acc:.4f}   Macro-F1: {macro_f1:.4f}")
@@ -169,11 +173,43 @@ def evaluate_run(run_name, test_loader, classes, device, seed):
 
     # save heatmap into the current run's folder
     plot_confusion_matrix(cm, classes, f"Confusion matrix (test): {run_name}",
-        os.path.join(run_dir, "confusion_matrix.png"))
+            os.path.join(run_dir, "confusion_matrix.png"))
     # save the correct/incorrect example grid into current run's folder
     plot_examples(images, labels, preds, classes,
-        os.path.join(run_dir, "examples.png"), seed)
-    return preds, labels, images
+            os.path.join(run_dir, "examples.png"), seed)
+
+    # bundle all metrics into a dictionary
+    metrics = {
+        "run_name": run_name,
+        "test_accuracy": acc,
+        "test_macro_f1": macro_f1,
+        "per_class_f1": dict(zip(classes, per_class_f1.round(4).tolist())),
+        "top_confusions": [
+            {"true": t, "predicted": p, "count": n, "fraction_of_true_class": round(float(fr), 4)}
+            for t, p, n, fr in confusions
+        ],
+        "best_val_acc": config.get("best_val_acc"),
+        "best_epoch": config.get("best_epoch"),
+        "settings": {
+            "batchnorm": config["batchnorm"],
+            "augment": config["augment"],
+            "class_weights": config["class_weights"],
+            "epochs": config["epochs"],
+            "lr": config["lr"],
+            "batch_size": config["batch_size"],
+            "seed": config["seed"],
+        },
+    }
+
+    # save metrics, the text report, and the raw confusion matrix in current run's folder
+    with open(os.path.join(run_dir, "test_metrics.json"), "w") as f:
+        json.dump(metrics, f, indent=2)
+    with open(os.path.join(run_dir, "classification_report.txt"), "w") as f:
+        f.write(report)
+    np.savetxt(os.path.join(run_dir, "confusion_matrix.csv"), cm, fmt="%d", delimiter=",",
+            header=",".join(classes), comments="")
+
+    return metrics
 
 def main():
     args = parse_args()
@@ -191,6 +227,38 @@ def main():
     print("Test images:", len(test_loader.dataset))
 
     all_metrics = [evaluate_run(r, test_loader, classes, device, args.seed) for r in runs]
+
+    # build one row per run for the comparison table
+    rows = []
+    for m in all_metrics:
+        s = m["settings"]
+        rows.append({
+            "run": m["run_name"],
+            "batchnorm": s["batchnorm"],
+            "augment": s["augment"],
+            "class_weights": s["class_weights"],
+            "epochs": s["epochs"],
+            "best_epoch": m["best_epoch"],
+            "val_acc": round(m["best_val_acc"], 4) if m["best_val_acc"] is not None else "",
+            "test_acc": round(m["test_accuracy"], 4),
+            "test_macro_f1": round(m["test_macro_f1"], 4),
+        })
+    # best macro-F1 first
+    rows.sort(key=lambda r: r["test_macro_f1"], reverse=True)
+
+    # save the table as a CSV 
+    with open("results/comparison.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    # print csv table
+    print("\n=== Comparison (same test set) ===")
+    header = list(rows[0].keys())
+    print(" | ".join(header))
+    for r in rows:
+        print(" | ".join(str(r[h]) for h in header))
+    print("\nSaved results/comparison.csv and per-run files in results/<run>/")
 
 
 if __name__ == "__main__":
