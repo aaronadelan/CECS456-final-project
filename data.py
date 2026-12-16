@@ -18,20 +18,20 @@ def download_data(dest=DATA_DIR):
 train_tf = transforms.Compose([
     transforms.Grayscale(num_output_channels=1),
     transforms.RandomHorizontalFlip(),
-    transforms.RandomRotation(10),
+    transforms.RandomRotation(degrees=10),
     transforms.RandomAffine(0, translate=(0.1, 0.1)),
     transforms.ToTensor(),
-    transforms.Normalize((0.5,), (0.5,)),
+    transforms.Normalize(mean=(0.5,), std=(0.5,)),
 ])
 
 # validation/test transforms - preprocessing only, never augmented
 eval_tf = transforms.Compose([
     transforms.Grayscale(num_output_channels=1),
     transforms.ToTensor(),
-    transforms.Normalize((0.5,), (0.5,)),
+    transforms.Normalize(mean=(0.5,), std=(0.5,)),
 ])
 
-# returns loaders for training set, evaluation set, and test set
+# returns loaders for training set, validation set, and test set
 def get_loaders(batch_size=64, augment=True):
     download_data()
 
