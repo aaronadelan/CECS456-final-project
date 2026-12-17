@@ -1,0 +1,22 @@
+{
+  "epochs": 20,
+  "batch_size": 64,
+  "lr": 0.001,
+  "seed": 0,
+  "batchnorm": false,
+  "augment": false,
+  "class_weights": false,
+  "run_name": "cnn_bn0_aug0_cw0_ep20",
+  "device": "mps",
+  "classes": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "neutral",
+    "sad",
+    "surprise"
+  ],
+  "best_val_acc": 0.5607802159526297,
+  "best_epoch": 16
+}
