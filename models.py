@@ -48,6 +48,6 @@ def make_custom_cnn(num_classes = 7, batchnorm = False):
         )
 
 if __name__ == "__main__":
-    model = make_nn(batchnorm=True)
+    model = make_custom_cnn(batchnorm=True)
     print("Total parameters:", sum(p.numel() for p in model.parameters()))
     print(model)
