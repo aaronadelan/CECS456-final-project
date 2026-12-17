@@ -111,7 +111,7 @@ def main():
 
     # output folder for the run
     run_name = args.run_name or (
-        f"cnn_bn{int(args.batchnorm)}_aug{int(args.augment)}_cw{int(args.class_weights)}"
+        f"cnn_bn{int(args.batchnorm)}_aug{int(args.augment)}_cw{int(args.class_weights)}_ep{args.epochs}"
     )
     out_dir = os.path.join("results", run_name)
     os.makedirs(out_dir, exist_ok=True)
