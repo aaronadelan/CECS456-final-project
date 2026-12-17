@@ -8,7 +8,7 @@ https://www.kaggle.com/datasets/msambare/fer2013
 The dataset is automatically downloaded using KaggleHub if it is not already present.
 
 ## Installing dependencies (Requires Python 3.9+) 
-To insstall the required Python dependencies, run the following command in the root directory of the repository.
+To install the required Python dependencies, run the following command in the root directory of the repository.
 ```bash
 pip install -r requirements.txt
 ```  
@@ -24,7 +24,7 @@ To train the baseline model, run:
 ```bash
 python train.py --epochs 20 --batch_size 64 --lr 0.001 --seed 0
 ```  
-To train the model without data augmentation
+To train the model without data augmentation:
 ```bash
 python train.py --epochs 20 --batch_size 64 --lr 0.001 --seed 0 --no-augment
 ```  
@@ -35,10 +35,7 @@ The model parameters from the epoch with the highest validation accuracy are aut
 
 
 ## How to evaluate the model
-All models must be trained before running this because `evaluate.py` checks every run in `results/`  
-
 The saved model parameters and experimental configurations for the baseline and no-augmentation models are provided in the `results/` directory. These models can be evaluated without retraining.
-
 
 To evaluate all trained models on the test set:  
 
@@ -51,6 +48,8 @@ To evaluate only the two configurations discussed in the report:
 ```bash
 python evaluate.py --runs cnn_bn0_aug1_cw0_ep20 cnn_bn0_aug0_cw0_ep20
 ```  
+
+The evaluation script automatically loads the saved model parameters and generates the corresponding test metrics, confusion matrices, and examples of correct and incorrect predictions.
 
 ## Results
 
